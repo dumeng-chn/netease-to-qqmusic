@@ -1,0 +1,111 @@
+{
+  "schema_version": "1",
+  "capabilities": [
+    "拉取网易云歌单",
+    "迁移导入到QQ音乐"
+  ],
+  "dependencies": [
+    {
+      "id": "python-runtime",
+      "type": "runtime",
+      "required": true,
+      "auth_type": "none",
+      "capabilities": ["拉取网易云歌单", "迁移导入到QQ音乐"],
+      "checks": [
+        {"id": "python-version", "type": "python", "required": true, "min_version": "3.10"}
+      ],
+      "setup": {
+        "official_home_url": "https://www.python.org/",
+        "official_docs_url": "https://docs.python.org/3/",
+        "steps": [
+          "从 https://www.python.org/downloads/ 下载并安装 Python 3.10 及以上版本",
+          "安装时勾选把 Python 加入 PATH",
+          "运行 python --version 确认版本不低于 3.10"
+        ],
+        "verify": "运行 python --version，输出 3.10 及以上",
+        "security": "无凭据；仅使用官方安装包",
+        "verified_at": "2026-08-21",
+        "applies_to_version": "3.10+"
+      },
+      "degradation": [
+        {
+          "capability": "拉取网易云歌单",
+          "trigger": "Python 缺失或低于 3.10",
+          "fallback": "引导用户安装或指定可用解释器",
+          "user_input": "可用 Python 解释器路径",
+          "limitations": "无法运行任何脚本，无法拉取歌单",
+          "evidence_label": "已验证",
+          "recovery": "安装 3.10+ 后重新运行环境检查",
+          "stop_condition": "无法提供可用 Python 时停止"
+        },
+        {
+          "capability": "迁移导入到QQ音乐",
+          "trigger": "Python 缺失或低于 3.10",
+          "fallback": "引导用户安装或指定可用解释器",
+          "user_input": "可用 Python 解释器路径",
+          "limitations": "无法登录、搜索或导入",
+          "evidence_label": "已验证",
+          "recovery": "安装 3.10+ 后重新运行环境检查",
+          "stop_condition": "无法提供可用 Python 时停止"
+        }
+      ]
+    },
+    {
+      "id": "qqmusic-api-python",
+      "type": "local-tool",
+      "required": true,
+      "auth_type": "none",
+      "capabilities": ["迁移导入到QQ音乐"],
+      "checks": [
+        {"id": "qqmusic-lib-installed", "type": "file", "required": true, "path": "~/.workbuddy/binaries/python/envs/default/Lib/site-packages/qqmusic_api"}
+      ],
+      "setup": {
+        "official_home_url": "https://pypi.org/project/qqmusic-api-python/",
+        "official_docs_url": "https://github.com/luren-dc/QQMusicApi",
+        "steps": [
+          "在隔离 venv 中安装：python -m pip install qqmusic-api-python",
+          "默认安装到 WorkBuddy 托管 Python 的 default 环境",
+          "运行 python -c \"import qqmusic_api\" 确认可导入"
+        ],
+        "verify": "运行 python -c \"import qqmusic_api\" 不报错",
+        "security": "无凭据；从 PyPI 官方源安装，不使用来源不明的镜像包",
+        "verified_at": "2026-08-21",
+        "applies_to_version": "0.7.x"
+      },
+      "degradation": [
+        {
+          "capability": "迁移导入到QQ音乐",
+          "trigger": "库未安装或 import 失败",
+          "fallback": "引导 pip 安装到隔离 venv 后重试",
+          "user_input": "无",
+          "limitations": "无法登录、搜索和导入",
+          "evidence_label": "已验证",
+          "recovery": "安装后重新运行环境检查",
+          "stop_condition": "安装失败时停止"
+        }
+      ]
+    }
+  ],
+  "functional_degradations": [
+    {
+      "capability": "拉取网易云歌单",
+      "trigger": "网易云接口不可达、返回 404 或结构变化",
+      "fallback": "让用户提供歌单链接或导出的歌曲清单 JSON/CSV，继续后续流程",
+      "user_input": "歌单 URL 或歌曲清单文件",
+      "limitations": "无法自动获取，基于用户提供数据，需标记数据来源和时间",
+      "evidence_label": "部分验证",
+      "recovery": "接口恢复后重新拉取",
+      "stop_condition": "无数据且任务依赖完整歌单"
+    },
+    {
+      "capability": "迁移导入到QQ音乐",
+      "trigger": "扫码登录失败、搜索无结果或接口限流、对比表生成失败",
+      "fallback": "重新扫码；单曲匹配失败记录到未匹配清单，不硬塞错误版本；对比表生成失败时改用 Markdown 文本清单展示导入前后歌名、歌手、专辑",
+      "user_input": "重新扫码或手动指定目标歌曲（含歌名、歌手、专辑名）",
+      "limitations": "未匹配歌曲不计入导入，不保证 100% 命中；同名多版本需人工核对专辑",
+      "evidence_label": "部分验证",
+      "recovery": "重新登录或重试",
+      "stop_condition": "匹配大量错误且无法修正时停止"
+    }
+  ]
+}
